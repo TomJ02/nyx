@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.3.2
+- Moins de fausses alertes antivirus : les scripts PowerShell sont désormais des fichiers lisibles lancés tels quels (`resources\probes`), sans commande encodée ni copie dans le dossier temporaire.
+- Les réparations qui demandent les droits d'administrateur affichent une fenêtre PowerShell réduite dans la barre des tâches pendant qu'elles tournent.
+- Chaque construction est analysée par Microsoft Defender sur GitHub Actions.
+
 ## 1.3.1
 - Le logiciel s'appelle désormais **Nyx**. Reprise automatique des données enregistrées sous l'ancien nom « Nyx Diagnostic ».
 - Publication du code source sous licence MIT, construction automatique de la version Windows par GitHub Actions.

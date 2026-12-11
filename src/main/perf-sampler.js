@@ -7,6 +7,7 @@ const { EventEmitter } = require('events');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const PS = require('./powershell');
 
 const IS_WIN = process.platform === 'win32';
 
@@ -78,20 +79,10 @@ class NvidiaStream {
 // ---------------------------------------------------------------------------
 // Compteurs Windows via PowerShell
 // ---------------------------------------------------------------------------
-function stageScript() {
-  const candidates = [path.join(__dirname, 'probes', 'perf.ps1'), process.resourcesPath ? path.join(process.resourcesPath, 'probes', 'perf.ps1') : null].filter(Boolean);
-  const src = fs.readFileSync(candidates.find((p) => { try { return fs.existsSync(p); } catch (_) { return false; } }) || candidates[0], 'utf8').replace(/^\uFEFF/, '');
-  const dest = path.join(os.tmpdir(), 'nyx-perf-sampler.ps1');
-  fs.writeFileSync(dest, '\uFEFF' + src, 'utf8');
-  return dest;
-}
-
 class WindowsCounters {
   constructor() { this.last = null; this.child = null; this.error = null; }
   start() {
-    let script;
-    try { script = stageScript(); } catch (err) { this.error = err.message; return; }
-    this.child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true });
+    this.child = spawn('powershell.exe', PS.fileArgs('perf.ps1'), { windowsHide: true });
     let buf = '';
     this.child.stdout.on('data', (d) => {
       buf += d.toString('utf8');

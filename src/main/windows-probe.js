@@ -2,39 +2,16 @@
 // Exécute la sonde PowerShell approfondie (deep.ps1) et renvoie son JSON.
 const { execFile } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-
-function probeScriptPath() {
-  // En développement : src/main/probes ; une fois empaqueté : resources/probes (hors asar)
-  const candidates = [
-    path.join(__dirname, 'probes', 'deep.ps1'),
-    process.resourcesPath ? path.join(process.resourcesPath, 'probes', 'deep.ps1') : null,
-  ].filter(Boolean);
-  for (const p of candidates) {
-    try { if (fs.existsSync(p)) return p; } catch (_) { /* ignore */ }
-  }
-  return candidates[0];
-}
-
-// Copie le script dans le dossier temporaire avec un BOM UTF-8 :
-// Windows PowerShell 5.1 lit les .ps1 sans BOM en ANSI, ce qui casserait les accents.
-function stageScript() {
-  const src = fs.readFileSync(probeScriptPath(), 'utf8').replace(/^﻿/, '');
-  const dest = path.join(os.tmpdir(), 'nyx-deep-probe.ps1');
-  fs.writeFileSync(dest, '﻿' + src, 'utf8');
-  return dest;
-}
+const PS = require('./powershell');
 
 function runDeepProbe({ days = 14, timeoutMs = 90000 } = {}) {
   return new Promise((resolve) => {
     if (process.platform !== 'win32') return resolve(null);
-    let script;
-    try { script = stageScript(); } catch (err) { return resolve({ errors: ['staging : ' + err.message] }); }
     const started = Date.now();
     execFile(
       'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, String(days)],
+      PS.fileArgs('deep.ps1', { Days: days }),
       { windowsHide: true, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, encoding: 'utf8' },
       (err, stdout, stderr) => {
         const text = (stdout || '').trim();
@@ -54,24 +31,9 @@ function runDeepProbe({ days = 14, timeoutMs = 90000 } = {}) {
   });
 }
 
-// Barrettes mémoire et nombre d'emplacements, lus directement (sans droits administrateur).
+// Barrettes mémoire et nombre d'emplacements (probes\memory.ps1), lus sans droits administrateur.
 // Requête séparée de systeminformation : sa session PowerShell partagée peut perdre ce résultat
 // quand une autre requête est refusée faute de droits.
-const MEMORY_PS = `
-$ErrorActionPreference = 'SilentlyContinue'
-$mods = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object {
-  [ordered]@{
-    size = [double]$_.Capacity; bank = "$($_.BankLabel)"; locator = "$($_.DeviceLocator)"
-    smbiosType = [int]$_.SMBIOSMemoryType; memType = [int]$_.MemoryType
-    clock = [int]$_.ConfiguredClockSpeed; speed = [int]$_.Speed
-    vendor = "$($_.Manufacturer)".Trim(); part = "$($_.PartNumber)".Trim()
-    formFactor = [int]$_.FormFactor; voltage = [int]$_.ConfiguredVoltage
-  }
-})
-$arrays = @(Get-CimInstance Win32_PhysicalMemoryArray | Where-Object { $_.Use -eq 3 })
-$slots = ($arrays | Measure-Object -Property MemoryDevices -Sum).Sum
-[Console]::Out.Write(([ordered]@{ modules = $mods; slots = [int]$slots } | ConvertTo-Json -Depth 4 -Compress))
-`;
 
 // Types SMBIOS (DSP0134) et formats physiques CIM
 const MEM_TYPES = 'Unknown|Other|DRAM|Synchronous DRAM|Cache DRAM|EDO|EDRAM|VRAM|SRAM|RAM|ROM|FLASH|EEPROM|FEPROM|EPROM|CDRAM|3DRAM|SDRAM|SGRAM|RDRAM|DDR|DDR2|DDR2 FB-DIMM|Reserved|DDR3|FBD2|DDR4|LPDDR|LPDDR2|LPDDR3|LPDDR4|Logical non-volatile device|HBM|HBM2|DDR5|LPDDR5'.split('|');
@@ -87,8 +49,7 @@ const JEDEC = {
 function runMemoryProbe(timeoutMs = 20000) {
   return new Promise((resolve) => {
     if (process.platform !== 'win32') return resolve(null);
-    const encoded = Buffer.from(MEMORY_PS, 'utf16le').toString('base64');
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+    execFile('powershell.exe', PS.fileArgs('memory.ps1'),
       { windowsHide: true, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8' },
       (err, stdout) => {
         const text = String(stdout || '').trim();

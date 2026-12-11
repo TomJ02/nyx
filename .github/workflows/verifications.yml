@@ -1,0 +1,73 @@
+# Vérifie les scripts PowerShell de Nyx sur un vrai Windows : syntaxe, puis exécution des
+# lectures sans risque (sonde, mémoire, compteurs, espace récupérable, vérification du disque C:).
+name: Vérifications Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  scripts:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntaxe des scripts
+        run: |
+          $bad = 0
+          foreach ($f in Get-ChildItem src\main\probes\*.ps1) {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+            $bom = [IO.File]::ReadAllBytes($f.FullName)[0..2] -join ','
+            if ($bom -ne '239,187,191') { "$($f.Name) : BOM UTF-8 absent"; $bad++ }
+            foreach ($e in $errors) { "$($f.Name):$($e.Extent.StartLineNumber) $($e.Message)"; $bad++ }
+            if (-not $errors) { "$($f.Name) : OK" }
+          }
+          if ($bad) { exit 1 }
+
+      - name: Sonde approfondie
+        run: |
+          $out = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File src\main\probes\deep.ps1 -Days 2 | Out-String
+          $j = $out.Substring($out.IndexOf('{')) | ConvertFrom-Json
+          "Événements : $(@($j.events).Count) ; disques : $(@($j.physicalDisks).Count) ; partitions : $(@($j.partitions).Count) ; erreurs : $(@($j.errors).Count)"
+          if (-not $j.physicalDisks) { 'Aucun disque lu'; exit 1 }
+
+      - name: Mémoire
+        run: |
+          $j = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File src\main\probes\memory.ps1 | ConvertFrom-Json
+          "Barrettes : $(@($j.modules).Count) ; emplacements : $($j.slots)"
+
+      - name: Compteurs de performances (5 secondes)
+        run: |
+          $p = Start-Process powershell -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','src\main\probes\perf.ps1' -RedirectStandardOutput perf.txt -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 8; Stop-Process -Id $p.Id -Force
+          $lines = @(Get-Content perf.txt | Where-Object { $_ -match '^\{' })
+          "Lignes reçues : $($lines.Count)"
+          $lines[-1] | ConvertFrom-Json | Out-Null
+          if ($lines.Count -lt 2) { exit 1 }
+
+      - name: Réparations, lectures sans risque
+        run: |
+          $r = 'src\main\probes\repair.ps1'
+          $scan = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action scan-cleanup -UserTemp $env:TEMP | ConvertFrom-Json
+          "Espace récupérable : $($scan | ConvertTo-Json -Compress)"
+          $ip = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action static-ip
+          "Adresses fixes : $ip"
+          $dir = Join-Path $env:TEMP 'nyx-repair-ci'; New-Item -ItemType Directory -Force $dir | Out-Null
+          $log = Join-Path $dir 'log.jsonl'; Set-Content $log '' -NoNewline
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log $log
+          Get-Content $log
+          $res = (Get-Content $log | Where-Object { $_ -match '"t":"result"' } | ConvertFrom-Json).data
+          if (-not $res -or $res.fatal) { 'La vérification du disque C: a échoué'; exit 1 }
+          "Vérification de C: : $($res.fs), $($res.scan), erreurs : $($res.errors)"
+          # Paramètres refusés
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action format-c 2>$null
+          if ($LASTEXITCODE -ne 2) { 'Une action inconnue a été acceptée'; exit 1 }
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log 'C:\Windows\x.txt' 2>$null
+          if ($LASTEXITCODE -ne 2) { 'Un journal hors de nyx-repair-* a été accepté'; exit 1 }
+          'Paramètres invalides refusés.'

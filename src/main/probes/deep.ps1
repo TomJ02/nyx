@@ -1,15 +1,17 @@
-# Nyx - sonde Windows approfondie
+﻿# Nyx - sonde Windows approfondie
 # Collecte en une passe : journaux d'événements, santé des disques, périphériques en erreur,
 # indice de stabilité, protection antivirus, redémarrage en attente, températures ACPI.
 # Sortie : un seul objet JSON (UTF-8) sur la sortie standard.
+# Paramètre : -Days, nombre de jours de journaux à lire (14 par défaut).
+
+param([int]$Days = 14)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
-$days = 14
-if ($args.Count -gt 0) { [int]::TryParse($args[0], [ref]$days) | Out-Null }
+$days = [Math]::Max(1, [Math]::Min($Days, 60))
 $since = (Get-Date).AddDays(-$days)
 
 $r = [ordered]@{}

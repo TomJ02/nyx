@@ -151,7 +151,7 @@ Garde-fous :
 - **Point de restauration** proposé (coché par défaut) avant de réparer Windows Update et de réinitialiser le réseau.
 - **Rien de personnel n'est supprimé** : le nettoyage ne touche ni aux documents, ni aux téléchargements, ignore les liens et jonctions, et laisse les fichiers récents. La corbeille et les rapports de plantage ne sont vidés que si vous les cochez. Les minidumps, utiles au diagnostic des écrans bleus, sont toujours gardés.
 - **Rien n'est redémarré à chaud** sur les contrôleurs de disque ou les éléments système. Le PC ne redémarre jamais sans votre accord : Nyx propose un bouton quand c'est nécessaire.
-- Les paramètres d'une réparation (lecteur, périphérique) sont vérifiés par le processus principal contre ce que Nyx voit réellement sur le PC. Les scripts PowerShell sont transmis en mémoire (`-EncodedCommand`), jamais écrits sur le disque, et leurs résultats sont lus par des codes indépendants de la langue de Windows.
+- Les paramètres d'une réparation (lecteur, périphérique) sont vérifiés par le processus principal contre ce que Nyx voit réellement sur le PC. Les scripts PowerShell sont des fichiers lisibles livrés avec Nyx (`resources\probes`), lancés tels quels : rien n'est encodé ni copié dans le dossier temporaire. Pendant une réparation qui demande les droits d'administrateur, une fenêtre PowerShell réduite dans la barre des tâches montre qu'elle tourne. Les résultats sont lus par des codes indépendants de la langue de Windows.
 
 L'historique des 50 dernières réparations est gardé dans `repairs.json` et repris dans le rapport.
 
@@ -171,9 +171,12 @@ src/
     perf-sampler.js    Mesure de performances seconde par seconde (Windows, nvidia-smi, démo)
     stress-test.js     Test de chauffe : charge sur tous les cœurs (worker threads), arrêt de sécurité
     disk-test.js       Test de vitesse : téléchargement et vérification de DiskSpd, mesures, nettoyage
-    repairs.js         Réparations : scripts PowerShell, élévation, suivi de progression
+    repairs.js         Réparations : élévation, suivi de progression
+    powershell.js      Lancement des scripts PowerShell livrés avec Nyx
     probes/deep.ps1    Événements, disques, PnP, stabilité, Defender, alimentation, ACPI, minidumps
+    probes/memory.ps1  Barrettes mémoire et emplacements
     probes/perf.ps1    Compteurs de performances pendant une mesure
+    probes/repair.ps1  Les réparations en un clic
   shared/
     analyzer.js        Règles de diagnostic : composants, problèmes, journaux classés, score
     bottleneck.js      Goulot d'étranglement : classement par seconde, verdict, recommandations

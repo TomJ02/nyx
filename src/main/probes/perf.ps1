@@ -1,4 +1,4 @@
-# Nyx - échantillonneur de performances (une ligne JSON par seconde)
+﻿# Nyx - échantillonneur de performances (une ligne JSON par seconde)
 # Utilise les classes WMI de compteurs de performances : leurs noms ne dépendent pas
 # de la langue de Windows, contrairement à Get-Counter.
 

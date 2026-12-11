@@ -1,7 +1,7 @@
 {
   "name": "nyx",
   "productName": "Nyx",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Nyx : diagnostic de PC Windows en thème Midnight. Schéma interactif du PC, problèmes expliqués, journaux, goulot d’étranglement, tests et réparations en un clic, pour les débutants comme pour les experts.",
   "main": "src/main/main.js",
   "author": "Tauma",
