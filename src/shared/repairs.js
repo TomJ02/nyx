@@ -51,7 +51,7 @@
       id: 'disk-check', group: 'disks', title: 'Vérifier un disque', verb: 'Vérifier le disque', target: 'volume',
       what: 'Windows contrôle l’organisation des fichiers du lecteur, sans rien modifier. S’il trouve des erreurs, Nyx vous propose de les réparer.',
       expert: 'NTFS : Repair-Volume -Scan (chkdsk /scan, en ligne). FAT32/exFAT : chkdsk en lecture seule. ReFS se corrige seul et n’est pas analysé.',
-      duration: 'quelques secondes à quelques minutes', admin: true, reboot: 'no', restore: false, warnings: [],
+      duration: 'de quelques secondes à une dizaine de minutes sur un disque très rempli', admin: true, reboot: 'no', restore: false, warnings: [],
       steps: { scan: 'Analyse du lecteur' },
     },
     {

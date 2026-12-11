@@ -51,7 +51,9 @@ jobs:
           $lines[-1] | ConvertFrom-Json | Out-Null
           if ($lines.Count -lt 2) { exit 1 }
 
+      # Le disque C: de ces machines contient des millions de fichiers : on vérifie le disque de travail
       - name: Réparations, lectures sans risque
+        timeout-minutes: 20
         run: |
           $r = 'src\main\probes\repair.ps1'
           $scan = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action scan-cleanup -UserTemp $env:TEMP | ConvertFrom-Json
@@ -60,11 +62,12 @@ jobs:
           "Adresses fixes : $ip"
           $dir = Join-Path $env:TEMP 'nyx-repair-ci'; New-Item -ItemType Directory -Force $dir | Out-Null
           $log = Join-Path $dir 'log.jsonl'; Set-Content $log '' -NoNewline
-          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log $log
+          $drive = $env:GITHUB_WORKSPACE.Substring(0, 1)
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter $drive -Log $log
           Get-Content $log
           $res = (Get-Content $log | Where-Object { $_ -match '"t":"result"' } | ConvertFrom-Json).data
-          if (-not $res -or $res.fatal) { 'La vérification du disque C: a échoué'; exit 1 }
-          "Vérification de C: : $($res.fs), $($res.scan), erreurs : $($res.errors)"
+          if (-not $res -or $res.fatal) { "La vérification du disque $drive`: a échoué"; exit 1 }
+          "Vérification de $drive`: : $($res.fs), $($res.scan), erreurs : $($res.errors)"
           # Paramètres refusés
           powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action format-c 2>$null
           if ($LASTEXITCODE -ne 2) { 'Une action inconnue a été acceptée'; exit 1 }
