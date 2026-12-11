@@ -68,9 +68,10 @@ jobs:
           $res = (Get-Content $log | Where-Object { $_ -match '"t":"result"' } | ConvertFrom-Json).data
           if (-not $res -or $res.fatal) { "La vérification du disque $drive`: a échoué"; exit 1 }
           "Vérification de $drive`: : $($res.fs), $($res.scan), erreurs : $($res.errors)"
-          # Paramètres refusés
-          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action format-c 2>$null
+          # Paramètres refusés (le script écrit une erreur et sort avec le code 2)
+          $ErrorActionPreference = 'Continue'
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action format-c 2>&1 | Out-Null
           if ($LASTEXITCODE -ne 2) { 'Une action inconnue a été acceptée'; exit 1 }
-          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log 'C:\Windows\x.txt' 2>$null
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log 'C:\Windows\x.txt' 2>&1 | Out-Null
           if ($LASTEXITCODE -ne 2) { 'Un journal hors de nyx-repair-* a été accepté'; exit 1 }
           'Paramètres invalides refusés.'
