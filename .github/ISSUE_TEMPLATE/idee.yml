@@ -1,0 +1,19 @@
+name: Proposer une amélioration
+description: Une nouvelle vérification, un test, une réparation ou une idée pour rendre Nyx plus clair.
+labels: [amélioration]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée
+      description: Ce que Nyx devrait faire, et dans quelle situation ça vous aiderait.
+    validations:
+      required: true
+  - type: dropdown
+    id: public
+    attributes:
+      label: Pour qui ?
+      options:
+        - Les débutants
+        - Les experts
+        - Tout le monde

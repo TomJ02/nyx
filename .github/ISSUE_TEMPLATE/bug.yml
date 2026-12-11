@@ -1,0 +1,52 @@
+name: Signaler un problème
+description: Nyx plante, affiche une erreur ou se trompe dans son diagnostic.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Merci de prendre le temps de signaler ce problème. Plus il y a de détails, plus il sera simple à corriger.
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que vous avez fait, ce que Nyx a affiché, et ce à quoi vous vous attendiez.
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type de problème
+      options:
+        - Nyx plante ou ne démarre pas
+        - Faux problème détecté (le composant va bien)
+        - Problème réel non détecté
+        - Une réparation ou un test ne fonctionne pas
+        - Affichage ou texte incorrect
+        - Autre
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Nyx
+      placeholder: "1.3.1"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version de Windows
+      placeholder: "Windows 11 24H2"
+  - type: dropdown
+    id: admin
+    attributes:
+      label: Nyx tournait-il en administrateur ?
+      options:
+        - Je ne sais pas
+        - Oui
+        - Non
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport ou captures
+      description: Glissez ici le rapport HTML de Nyx (bouton Rapport) ou des captures d'écran. Relisez-le avant : il contient le nom du PC et la liste de ses composants.
