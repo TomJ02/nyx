@@ -1,0 +1,74 @@
+# Analyse la version Windows de Nyx avec Microsoft Defender, pour repérer les faux positifs
+# avant qu'ils n'arrivent chez les utilisateurs. Compare aussi avec la dernière version publiée.
+name: Analyse antivirus
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  defender:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Construire Nyx
+        run: npx electron-builder --win zip --x64 --publish never
+
+      - name: Mettre à jour Defender
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | Out-Host
+          Get-MpComputerStatus | Format-List AMProductVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, AntivirusEnabled, RealTimeProtectionEnabled
+          Get-MpPreference | Format-List MAPSReporting, SubmitSamplesConsent, CloudBlockLevel
+
+      - name: Préparer les fichiers à analyser
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force scan | Out-Null
+          Copy-Item (Get-ChildItem dist\*.zip | Select-Object -First 1).FullName scan\nouveau.zip
+          Expand-Archive scan\nouveau.zip scan\nouveau
+          npx --yes @electron/asar extract scan\nouveau\resources\app.asar scan\nouveau-app
+          $rel = Invoke-RestMethod https://api.github.com/repos/${{ github.repository }}/releases/latest -ErrorAction SilentlyContinue
+          $asset = $rel.assets | Where-Object name -like '*.zip' | Select-Object -First 1
+          if ($asset) {
+            Invoke-WebRequest $asset.browser_download_url -OutFile scan\publie.zip
+            Expand-Archive scan\publie.zip scan\publie
+            npx --yes @electron/asar extract scan\publie\resources\app.asar scan\publie-app
+            "Version publiée analysée : $($asset.name)"
+          }
+          Get-ChildItem scan -Directory | ForEach-Object { "{0} : {1} fichiers" -f $_.Name, (Get-ChildItem $_.FullName -Recurse -File).Count }
+
+      - name: Analyser avec Defender
+        id: scan
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          $found = @()
+          foreach ($t in Get-ChildItem scan) {
+            $out = & $mp -Scan -ScanType 3 -File $t.FullName -DisableRemediation 2>&1 | Out-String
+            "===== $($t.Name) (code $LASTEXITCODE)"
+            $out.Trim()
+            if ($LASTEXITCODE -eq 2) { $found += $t.Name }
+          }
+          "===== Détections enregistrées"
+          Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 20 | Format-List ThreatID, Resources, ActionSuccess, InitialDetectionTime | Out-String -Width 400
+          Get-MpThreat | Format-List ThreatName, ThreatID, SeverityID, IsActive | Out-String -Width 400
+          "flagged=$($found -join ',')" >> $env:GITHUB_OUTPUT
+
+      - name: Résultat
+        shell: pwsh
+        run: |
+          $f = '${{ steps.scan.outputs.flagged }}'
+          if (-not $f) { 'Aucune détection.'; exit 0 }
+          "Détecté dans : $f"
+          if ($f -split ',' | Where-Object { $_ -like 'nouveau*' }) { 'La nouvelle version est détectée.'; exit 1 }
+          'Seule la version publiée est détectée.'
