@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nyx</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="mode-beginner">
+  <div class="app">
+    <header class="titlebar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe7ff"/><stop offset="1" stop-color="#7f9cff"/></linearGradient></defs><path d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z" fill="url(#lg)"/><circle cx="18.5" cy="5.5" r="1.2" fill="#9db7ff"/></svg>
+        <span class="brand-name">Nyx</span>
+        <span class="brand-host" id="brand-host"></span>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" data-tab="overview" aria-selected="true"><span class="ov-long">Vue d’ensemble</span><span class="ov-short">Aperçu</span></button>
+        <button class="tab" role="tab" data-tab="issues" aria-selected="false">Problèmes <span class="count" id="count-issues">0</span></button>
+        <button class="tab" role="tab" data-tab="perf" aria-selected="false" id="tab-perf" title="Goulot d’étranglement : trouver le composant qui freine les autres"><span class="tl-long">Goulot d’étranglement</span><span class="tl-short">Goulot</span></button>
+        <button class="tab" role="tab" data-tab="tests" aria-selected="false" id="tab-tests" title="Test de chauffe du processeur et test de vitesse des disques">Tests</button>
+        <button class="tab" role="tab" data-tab="repairs" aria-selected="false" id="tab-repairs" title="Réparations en un clic">Réparer</button>
+        <button class="tab" role="tab" data-tab="logs" aria-selected="false">Journaux</button>
+        <button class="tab expert-only" role="tab" data-tab="sensors" aria-selected="false">Capteurs</button>
+        <button class="tab" role="tab" data-tab="processes" aria-selected="false">Processus</button>
+      </nav>
+      <div class="title-actions">
+        <div class="segmented" role="group" aria-label="Niveau d’affichage">
+          <button data-mode="beginner" aria-pressed="true" title="Explications simples, sans jargon">Débutant</button>
+          <button data-mode="expert" aria-pressed="false" title="Valeurs brutes, identifiants d’événements, capteurs">Expert</button>
+        </div>
+        <button class="icon-btn" id="btn-rescan" title="Relancer l’analyse complète (journaux, disques, pilotes)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          <span>Analyser</span>
+        </button>
+        <button class="icon-btn" id="btn-export" title="Enregistrer un rapport à envoyer à un technicien">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Rapport</span>
+        </button>
+        <button class="icon-btn square" id="btn-settings" title="Source des données et options" aria-label="Options">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main style="min-height:0; display:grid;">
+      <!-- Vue d'ensemble -->
+      <section class="view active" id="view-overview" role="tabpanel">
+        <div class="stage">
+          <div class="stage-head">
+            <h1 id="stage-title">Analyse en cours…</h1>
+            <p id="stage-sub"></p>
+            <p class="hint" id="stage-hint">Survolez un composant pour ses détails, cliquez pour son diagnostic.</p>
+          </div>
+          <div class="schematic-wrap">
+            <svg class="schematic" id="schematic" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" aria-label="Schéma du PC"></svg>
+          </div>
+          <div class="stage-foot">
+            <div class="legend" aria-label="Légende">
+              <span class="l-ok"><i></i>Normal</span>
+              <span class="l-warn"><i></i>À surveiller</span>
+              <span class="l-crit"><i></i>Critique</span>
+            </div>
+            <div class="foot-status" id="foot-status"></div>
+          </div>
+        </div>
+        <aside class="aside" id="aside"><div class="card"><h2>Lecture du matériel…</h2><p class="empty-state" style="margin:0">Nyx interroge les composants et les journaux de Windows. Cela prend quelques secondes.</p></div></aside>
+      </section>
+
+      <section class="view page" id="view-issues" role="tabpanel"><div class="page-inner" id="issues-page"></div></section>
+      <section class="view page" id="view-perf" role="tabpanel"><div class="page-inner" id="perf-page"></div></section>
+      <section class="view page" id="view-tests" role="tabpanel"><div class="page-inner" id="tests-page"></div></section>
+      <section class="view page" id="view-repairs" role="tabpanel"><div class="page-inner" id="repairs-page"></div></section>
+      <section class="view page" id="view-logs" role="tabpanel"><div class="page-inner" id="logs-page"></div></section>
+      <section class="view page" id="view-sensors" role="tabpanel"><div class="page-inner" id="sensors-page"></div></section>
+      <section class="view page" id="view-processes" role="tabpanel"><div class="page-inner" id="processes-page"></div></section>
+    </main>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="drawer-scrim" id="drawer-scrim"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title"></aside>
+  <div class="modal-scrim" id="modal-scrim"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="../shared/format.js"></script>
+  <script src="../shared/analyzer.js"></script>
+  <script src="../shared/demo.js"></script>
+  <script src="../shared/engine.js"></script>
+  <script src="../shared/bottleneck.js"></script>
+  <script src="../shared/demo-perf.js"></script>
+  <script src="../shared/hwtests.js"></script>
+  <script src="../shared/repairs.js"></script>
+  <script src="js/schematic.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/perf.js"></script>
+  <script src="js/tests.js"></script>
+  <script src="js/repairs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
