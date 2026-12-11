@@ -75,3 +75,4 @@ jobs:
           powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $r -Action disk-check -Letter C -Log 'C:\Windows\x.txt' 2>&1 | Out-Null
           if ($LASTEXITCODE -ne 2) { 'Un journal hors de nyx-repair-* a été accepté'; exit 1 }
           'Paramètres invalides refusés.'
+          exit 0
