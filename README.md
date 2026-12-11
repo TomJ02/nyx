@@ -44,7 +44,7 @@ npm run dist:installer   # installateur NSIS (à lancer sous Windows)
 
 `F12` ouvre les outils de développement. L'interface s'ouvre aussi dans un simple navigateur (`src/renderer/index.html`) : elle passe alors automatiquement en mode démo.
 
-Pousser une étiquette `v*` (par exemple `git tag v1.3.1 && git push --tags`) déclenche la construction de la version Windows sur GitHub Actions et sa publication dans les Releases, avec les notes de `docs/notes-de-version/<étiquette>.md` si ce fichier existe. L'historique des versions est dans [CHANGELOG.md](CHANGELOG.md).
+Publier une release sur GitHub (nouvelle étiquette `vX.Y.Z`) déclenche la construction de la version Windows sur GitHub Actions : le zip est joint automatiquement à la release. Les notes de chaque version sont rédigées dans `docs/notes-de-version/`, et l'historique complet est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Confidentialité
 

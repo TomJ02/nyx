@@ -1,9 +1,10 @@
-# Construit la version Windows et la publie dans les Releases à chaque étiquette v*
+# Construit la version Windows de Nyx et la joint à chaque release publiée sur GitHub.
+# Lancement manuel possible depuis l'onglet Actions : le zip est alors gardé comme artefact.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -25,27 +26,14 @@ jobs:
       - name: Construire Nyx (zip Windows x64)
         run: npx electron-builder --win zip --x64 --publish never
 
-      # Notes de version rédigées dans docs/notes-de-version/<étiquette>.md, sinon notes automatiques
-      - name: Choisir les notes de version
-        id: notes
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        run: |
-          f="docs/notes-de-version/${GITHUB_REF_NAME}.md"
-          if [ -f "$f" ]; then echo "path=$f" >> "$GITHUB_OUTPUT"; echo "auto=false" >> "$GITHUB_OUTPUT"
-          else echo "path=" >> "$GITHUB_OUTPUT"; echo "auto=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Publier dans les Releases
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Joindre le zip à la release
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          name: Nyx ${{ github.ref_name }}
           files: dist/*.zip
-          body_path: ${{ steps.notes.outputs.path }}
-          generate_release_notes: ${{ steps.notes.outputs.auto == 'true' }}
 
       - name: Garder le zip comme artefact
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: nyx-windows
